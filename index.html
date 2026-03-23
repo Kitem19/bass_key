@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <!-- Page Header -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bass Clef Note Identification Exercise</title>
+  <!-- Inter font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <!-- Tailwind (browser build) -->
+  <script src="https://unpkg.com/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center font-[Inter]">
+  <section class="bg-white rounded-lg shadow-lg p-6 max-w-md w-full">
+    <!-- Header -->
+    <h1 class="text-2xl font-bold mb-4 text-gray-800 text-center">
+      Identificazione delle note in chiave di basso
+    </h1>
+
+    <!-- Staff and Clef -->
+    <div class="flex items-center justify-center space-x-2">
+      <img src="https://unpkg.com/lucide-static@latest/icons/bass-clef.svg"
+           alt="Bass Clef" width="32" height="32">
+      <svg id="staff" width="200" height="120" class="border border-gray-300 rounded">
+        <!-- Staff lines -->
+        <line x1="10" y1="80" x2="190" y2="80" stroke="black" stroke-width="1"/>
+        <line x1="10" y1="70" x2="190" y2="70" stroke="black" stroke-width="1"/>
+        <line x1="10" y1="60" x2="190" y2="60" stroke="black" stroke-width="1"/>
+        <line x1="10" y1="50" x2="190" y2="50" stroke="black" stroke-width="1"/>
+        <line x1="10" y1="40" x2="190" y2="40" stroke="black" stroke-width="1"/>
+        <!-- Ledger line (shown only when needed) -->
+        <line id="ledger" stroke="black" stroke-width="1" class="hidden"/>
+        <!-- Note (positioned by JavaScript) -->
+        <g id="note">
+          <circle cx="100" cy="70" r="5" fill="black"/>
+          <line x1="105" y1="70" x2="105" y2="45" stroke="black" stroke-width="1"/>
+        </g>
+      </svg>
+    </div>
+
+    <!-- Controls -->
+    <div class="mt-4 flex flex-col items-center space-y-2">
+      <select id="note-select" class="border border-gray-400 rounded px-2 py-1">
+        <optgroup label="Maiuscole">
+          <option value="" disabled selected>Seleziona la nota</option>
+          <option value="A">A</option>
+          <option value="B">B</option>
+          <option value="C">C</option>
+          <option value="D">D</option>
+          <option value="E">E</option>
+          <option value="F">F</option>
+          <option value="G">G</option>
+        </optgroup>
+        <optgroup label="Minuscole">
+          <option value="a">a</option>
+          <option value="b">b</option>
+          <option value="c">c</option>
+          <option value="d">d</option>
+          <option value="e">e</option>
+          <option value="f">f</option>
+          <option value="g">g</option>
+        </optgroup>
+      </select>
+
+      <button id="next-button" type="button"
+              class="inline-flex items-center bg-gray-200 hover:bg-gray-300 text-gray-800 font-medium py-2 px-4 rounded focus:outline-none focus:ring-2 focus:ring-gray-300 transition-colors">
+        <img src="https://unpkg.com/lucide-static@latest/icons/refresh-cw.svg"
+             alt="Refresh" width="20" height="20" class="mr-1">
+        <span>Salta</span>
+      </button>
+
+      <p id="feedback" class="mt-2 text-lg font-bold" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- JavaScript: note generation & answer checking -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      // -----------------------------------------------------------------
+      // Note data: includes lower octave (uppercase), middle (uppercase),
+      // and higher octave (lowercase). Positions are relative to the staff.
+      // -----------------------------------------------------------------
+      const noteData = [
+        // Lower octave (below staff) – uppercase
+        { name: 'F', y: 85 }, // space below line1
+        { name: 'E', y: 90 }, // line below space
+        { name: 'D', y: 95 }, // space below line
+        { name: 'C', y: 100 }, // line below space
+
+        // Middle octave (on staff) – uppercase
+        { name: 'G', y: 80 }, // line1
+        { name: 'A', y: 75 }, // space1
+        { name: 'B', y: 70 }, // line2
+        { name: 'C', y: 65 }, // space2
+        { name: 'D', y: 60 }, // line3
+        { name: 'E', y: 55 }, // space3
+        { name: 'F', y: 50 }, // line4
+        { name: 'G', y: 45 }, // space4
+        { name: 'A', y: 40 }, // line5
+
+        // Higher octave (above staff) – lowercase
+        { name: 'b', y: 35 }, // space above line5
+        { name: 'c', y: 30 }, // line above space
+        { name: 'd', y: 25 }, // space above line
+        { name: 'e', y: 20 }  // line above space
+      ];
+
+      const noteGroup = document.getElementById('note');
+      const noteHead = noteGroup.querySelector('circle');
+      const noteStem = noteGroup.querySelector('line');
+      const ledger = document.getElementById('ledger');
+      const select = document.getElementById('note-select');
+      const feedback = document.getElementById('feedback');
+      const nextBtn = document.getElementById('next-button');
+
+      let currentNoteName = '';
+
+      // -----------------------------------------------------------------
+      // Generate a random note and update the SVG
+      // -----------------------------------------------------------------
+      function generateNote() {
+        const random = noteData[Math.floor(Math.random() * noteData.length)];
+        currentNoteName = random.name;
+
+        // Position the note head
+        noteHead.setAttribute('cy', random.y);
+
+        // Stem: always upward, length 25
+        const stemTop = random.y - 25;
+        noteStem.setAttribute('y1', random.y);
+        noteStem.setAttribute('y2', stemTop);
+
+        // Ledger line handling
+        if (random.y < 40 || random.y > 80) {
+          // Show ledger line at the same vertical position as the note head
+          ledger.setAttribute('x1', 95);
+          ledger.setAttribute('x2', 105);
+          ledger.setAttribute('y1', random.y);
+          ledger.setAttribute('y2', random.y);
+          ledger.classList.remove('hidden');
+        } else {
+          // Hide ledger line for notes on the staff
+          ledger.classList.add('hidden');
+        }
+
+        // Reset UI
+        feedback.textContent = '';
+        feedback.className = 'mt-2 text-lg font-bold';
+        select.selectedIndex = 0; // reset to placeholder
+      }
+
+      // -----------------------------------------------------------------
+      // Answer checking – triggered on selection change
+      // -----------------------------------------------------------------
+      select.addEventListener('change', () => {
+        const selected = select.value;
+        if (!selected) return; // safety
+
+        if (selected === currentNoteName) {
+          feedback.textContent = 'Corretto!';
+          feedback.className = 'mt-2 text-lg font-bold text-green-600';
+          // Move to next note after a short pause
+          setTimeout(generateNote, 1000);
+        } else {
+          feedback.textContent = 'Errato. Riprova.';
+          feedback.className = 'mt-2 text-lg font-bold text-red-600';
+        }
+      });
+
+      // -----------------------------------------------------------------
+      // Manual skip button
+      // -----------------------------------------------------------------
+      nextBtn.addEventListener('click', generateNote);
+
+      // Initialize first note
+      generateNote();
+    });
+  </script>
+</body>
+</html>
